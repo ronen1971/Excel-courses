@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f3f8f3;
+    --ink: #12452a;
+    --ink-soft: #3f5f4b;
+    --green: #1e8449;
+    --green-dark: #17643a;
+    --mint: #e2f3e6;
+    --line: #d3ddd5;
+    --head: #edf2ee;
+    --muted: #6b7d71;
+    --yellow: #ffe08a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #ccc; font-family: 'Heebo', sans-serif; color: var(--ink); }
+  .card {
+    width: 1080px; height: 1080px; position: relative; overflow: hidden;
+    background:
+      linear-gradient(var(--bg), var(--bg)) padding-box;
+    margin-bottom: 40px;
+  }
+  .card::before {
+    /* faint spreadsheet grid in the top corner */
+    content: ""; position: absolute; inset: 0 0 auto auto; width: 520px; height: 300px;
+    background-image:
+      linear-gradient(to right, rgba(30,132,73,.07) 2px, transparent 2px),
+      linear-gradient(to bottom, rgba(30,132,73,.07) 2px, transparent 2px);
+    background-size: 104px 52px;
+    -webkit-mask-image: linear-gradient(225deg, #000 30%, transparent 85%);
+            mask-image: linear-gradient(225deg, #000 30%, transparent 85%);
+  }
+  .pill {
+    position: absolute; top: 64px; right: 72px;
+    background: var(--green); color: #fff; font-weight: 700; font-size: 30px;
+    padding: 10px 30px; border-radius: 999px;
+  }
+  .count { position: absolute; top: 72px; left: 72px; font-size: 30px; font-weight: 600; color: var(--muted); }
+  .count b { color: var(--ink); font-weight: 800; }
+
+  /* keycaps */
+  .keys { direction: ltr; display: flex; justify-content: center; align-items: center; }
+  .key {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 150px; height: 124px; padding: 0 36px;
+    background: #fff; border: 3px solid #c3d3c7; border-bottom-width: 11px; border-radius: 24px;
+    font: 800 58px 'Heebo', sans-serif; color: var(--ink); letter-spacing: .5px;
+    box-shadow: 0 12px 26px rgba(18,69,42,.13);
+  }
+  .plus { font: 700 58px 'Heebo', sans-serif; color: #86a490; margin: 0 24px; }
+
+  .tip .keys { position: absolute; top: 170px; left: 0; right: 0; }
+  .tip h2 {
+    position: absolute; top: 340px; left: 60px; right: 60px; text-align: center;
+    font-size: 78px; font-weight: 900; line-height: 1.05; letter-spacing: -1px;
+  }
+  .tip .sub {
+    position: absolute; top: 440px; left: 90px; right: 90px; text-align: center;
+    font-size: 38px; font-weight: 400; color: var(--ink-soft); line-height: 1.3; text-wrap: balance;
+  }
+  .demo {
+    position: absolute; top: 560px; left: 90px; right: 90px; height: 410px;
+    background: #fff; border-radius: 30px; box-shadow: 0 18px 40px rgba(18,69,42,.12);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  }
+  .foot { position: absolute; bottom: 34px; left: 0; right: 0; text-align: center; font-size: 27px; color: var(--muted); }
+
+  /* mini spreadsheet */
+  .sheet { border-collapse: collapse; font-size: 34px; }
+  .sheet th { background: var(--head); color: var(--muted); font-weight: 500; font-size: 24px; border: 1.5px solid var(--line); }
+  .sheet tr.cols th { height: 40px; }
+  .sheet th.rn { width: 56px; }
+  .sheet td { border: 1.5px solid var(--line); height: 70px; padding: 0 22px; background: #fff; text-align: right; white-space: nowrap; }
+  .sheet td.hdr { font-weight: 700; background: #f7faf7; }
+  .sheet td.num { direction: ltr; text-align: left; }
+  .sheet td.fill { background: var(--mint); color: var(--ink); font-weight: 600; }
+  .sheet td.sel { outline: 5px solid var(--green); outline-offset: -4px; }
+  .sheet td.two { height: 110px; line-height: 1.2; }
+  .sheet td.lock { background: var(--yellow); font-weight: 700; }
+  .sheet.tight td { height: 56px; font-size: 32px; }
+  .sheet td.total { font-weight: 800; background: var(--mint); }
+
+  .fbar {
+    display: flex; align-items: center; width: 700px; height: 66px;
+    border: 2px solid var(--line); border-radius: 12px; background: #fafcfa; overflow: hidden;
+  }
+  .fbar .fx { width: 76px; height: 100%; display: flex; align-items: center; justify-content: center;
+    font: italic 600 30px 'Heebo', sans-serif; color: var(--muted); border-left: 2px solid var(--line); }
+  .fbar .f { direction: ltr; unicode-bidi: isolate; padding: 0 22px; font: 700 34px 'JetBrains Mono', monospace; color: var(--ink); }
+  .fbar .f mark { background: var(--yellow); color: var(--ink); border-radius: 6px; padding: 0 4px; }
+
+  .note {
+    background: var(--ink); color: #fff; font-size: 26px; font-weight: 600;
+    padding: 8px 22px; border-radius: 999px;
+  }
+
+  /* before / after tables */
+  .ba { display: flex; align-items: center; gap: 26px; }
+  .ba .lbl { text-align: center; font-size: 26px; font-weight: 700; color: var(--muted); margin-bottom: 12px; }
+  .mini { border-collapse: collapse; font-size: 27px; }
+  .mini td, .mini th { height: 56px; padding: 0 16px; border: 1.5px solid var(--line); white-space: nowrap; text-align: right; }
+  .mini th { font-weight: 700; background: #fff; }
+  .mini td.n { direction: ltr; text-align: left; }
+  .mini.after th { background: var(--green-dark); color: #fff; border-color: var(--green-dark); position: relative; padding-left: 46px; }
+  .mini.after th::after {
+    content: "▾"; position: absolute; left: 8px; top: 50%; transform: translateY(-50%);
+    width: 28px; height: 28px; line-height: 26px; text-align: center; font-size: 20px;
+    background: #fff; color: var(--green-dark); border-radius: 6px;
+  }
+  .mini.after td { border-color: #cfe3d4; }
+  .mini.after tr:nth-child(even) td { background: var(--mint); }
+  .arrow { font-size: 54px; color: var(--green); font-weight: 800; padding-top: 40px; }
+
+  /* cover */
+  .cover h1 {
+    position: absolute; top: 160px; right: 72px; left: 72px;
+    font-size: 124px; font-weight: 900; line-height: 1; letter-spacing: -2px;
+  }
+  .cover h1 .g { color: var(--green); }
+  .cover .tag { position: absolute; top: 420px; right: 76px; font-size: 48px; font-weight: 500; color: var(--ink-soft); }
+  .board {
+    position: absolute; top: 530px; left: 72px; right: 72px; height: 430px;
+    background: #fff; border-radius: 34px; box-shadow: 0 20px 44px rgba(18,69,42,.13);
+    display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr;
+    padding: 34px 26px; row-gap: 18px;
+  }
+  .combo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+  .combo .keys .key { min-width: 92px; height: 86px; padding: 0 22px; font-size: 38px; border-radius: 18px; border-bottom-width: 8px; }
+  .combo .keys .plus { font-size: 38px; margin: 0 12px; }
+  .combo .what { font-size: 30px; font-weight: 700; color: var(--ink); }
+  .combo .what span { color: var(--green); }
+  .combo.wide { grid-column: span 1; }
+</style>
+</head>
+<body>
+
+<!-- 1. Cover -->
+<section class="card cover" id="c0">
+  <div class="pill">טיפים לאקסל</div>
+  <h1>5 קיצורי מקלדת<br><span class="g">באקסל</span></h1>
+  <div class="tag">שחוסכים זמן כל יום</div>
+  <div class="board">
+    <div class="combo">
+      <div class="keys"><span class="key">Alt</span><span class="plus">+</span><span class="key">Enter</span></div>
+      <div class="what"><span>1.</span> שורה חדשה בתא</div>
+    </div>
+    <div class="combo">
+      <div class="keys"><span class="key">Ctrl</span><span class="plus">+</span><span class="key">E</span></div>
+      <div class="what"><span>2.</span> מילוי מהיר</div>
+    </div>
+    <div class="combo">
+      <div class="keys"><span class="key">Alt</span><span class="plus">+</span><span class="key">=</span></div>
+      <div class="what"><span>3.</span> סכום אוטומטי</div>
+    </div>
+    <div class="combo">
+      <div class="keys"><span class="key">Ctrl</span><span class="plus">+</span><span class="key">T</span></div>
+      <div class="what"><span>4.</span> טבלה חכמה</div>
+    </div>
+    <div class="combo">
+      <div class="keys"><span class="key">F4</span></div>
+      <div class="what"><span>5.</span> נעילת תא ($)</div>
+    </div>
+    <div class="combo">
+      <div class="what" style="font-weight:500;color:var(--muted);text-align:center;line-height:1.35">בתמונות הבאות:<br>דוגמה לכל קיצור</div>
+    </div>
+  </div>
+  <div class="foot">הקיצורים מתאימים לאקסל ב-Windows</div>
+</section>
+
+<!-- 2. Alt + Enter -->
+<section class="card tip" id="c1">
+  <div class="pill">קיצור 1 מתוך 5</div>
+  <div class="keys"><span class="key">Alt</span><span class="plus">+</span><span class="key">Enter</span></div>
+  <h2>שורה חדשה בתוך אותו תא</h2>
+  <div class="sub">במקום ש-Enter יקפיץ אתכם לתא הבא</div>
+  <div class="demo">
+    <table class="sheet">
+      <tr class="cols"><th class="rn"></th><th>A</th><th>B</th></tr>
+      <tr><th class="rn">1</th><td class="hdr">לקוח</td><td class="hdr">כתובת</td></tr>
+      <tr><th class="rn">2</th><td>דנה לוי</td><td class="two sel">רחוב הדקל 5<br>חיפה</td></tr>
+    </table>
+    <div class="note">שתי שורות, תא אחד</div>
+  </div>
+  <div class="foot">קיצורי מקלדת באקסל · Windows</div>
+</section>
+
+<!-- 3. Ctrl + E -->
+<section class="card tip" id="c2">
+  <div class="pill">קיצור 2 מתוך 5</div>
+  <div class="keys"><span class="key">Ctrl</span><span class="plus">+</span><span class="key">E</span></div>
+  <h2>מילוי מהיר</h2>
+  <div class="sub">מקלידים דוגמה אחת, ואקסל משלים את כל העמודה</div>
+  <div class="demo">
+    <table class="sheet">
+      <tr class="cols"><th class="rn"></th><th>A</th><th>B</th></tr>
+      <tr><th class="rn">1</th><td class="hdr">שם מלא</td><td class="hdr">שם פרטי</td></tr>
+      <tr><th class="rn">2</th><td>דנה לוי</td><td class="sel">דנה</td></tr>
+      <tr><th class="rn">3</th><td>יוסי כהן</td><td class="fill">יוסי</td></tr>
+      <tr><th class="rn">4</th><td>מיכל אברהם</td><td class="fill">מיכל</td></tr>
+    </table>
+  </div>
+  <div class="foot">Excel 2013 ומעלה · Windows</div>
+</section>
+
+<!-- 4. Alt + = -->
+<section class="card tip" id="c3">
+  <div class="pill">קיצור 3 מתוך 5</div>
+  <div class="keys"><span class="key">Alt</span><span class="plus">+</span><span class="key">=</span></div>
+  <h2>סכום אוטומטי</h2>
+  <div class="sub">עומדים מתחת לעמודת המספרים, לוחצים, ואז Enter</div>
+  <div class="demo" style="gap:14px">
+    <div class="fbar"><span class="fx">fx</span><span class="f">=SUM(B2:B4)</span></div>
+    <table class="sheet tight">
+      <tr class="cols"><th class="rn"></th><th>A</th><th>B</th></tr>
+      <tr><th class="rn">1</th><td class="hdr">חודש</td><td class="hdr">מכירות</td></tr>
+      <tr><th class="rn">2</th><td>ינואר</td><td class="num">₪1,200</td></tr>
+      <tr><th class="rn">3</th><td>פברואר</td><td class="num">₪850</td></tr>
+      <tr><th class="rn">4</th><td>מרץ</td><td class="num">₪2,300</td></tr>
+      <tr><th class="rn">5</th><td class="hdr">סה״כ</td><td class="num total sel">₪4,350</td></tr>
+    </table>
+  </div>
+  <div class="foot">קיצורי מקלדת באקסל · Windows</div>
+</section>
+
+<!-- 5. Ctrl + T -->
+<section class="card tip" id="c4">
+  <div class="pill">קיצור 4 מתוך 5</div>
+  <div class="keys"><span class="key">Ctrl</span><span class="plus">+</span><span class="key">T</span></div>
+  <h2>טבלה חכמה בלחיצה</h2>
+  <div class="sub">עיצוב, כפתורי סינון, ונוסחאות שממשיכות לבד לשורות חדשות</div>
+  <div class="demo">
+    <div class="ba">
+      <div>
+        <div class="lbl">לפני</div>
+        <table class="mini">
+          <tr><th>מוצר</th><th>כמות</th></tr>
+          <tr><td>מחברת</td><td class="n">12</td></tr>
+          <tr><td>עט</td><td class="n">40</td></tr>
+          <tr><td>תיק</td><td class="n">5</td></tr>
+        </table>
+      </div>
+      <div class="arrow">←</div>
+      <div>
+        <div class="lbl">אחרי</div>
+        <table class="mini after">
+          <tr><th>מוצר</th><th>כמות</th></tr>
+          <tr><td>מחברת</td><td class="n">12</td></tr>
+          <tr><td>עט</td><td class="n">40</td></tr>
+          <tr><td>תיק</td><td class="n">5</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="foot">קיצורי מקלדת באקסל · Windows</div>
+</section>
+
+<!-- 6. F4 -->
+<section class="card tip" id="c5">
+  <div class="pill">קיצור 5 מתוך 5</div>
+  <div class="keys"><span class="key">F4</span></div>
+  <h2>נעילת תא בנוסחה</h2>
+  <div class="sub">מוסיף $ להפניה, כדי שהיא לא תזוז כשגוררים את הנוסחה</div>
+  <div class="demo">
+    <div class="fbar"><span class="fx">fx</span><span class="f">=B2*<mark>$D$1</mark></span></div>
+    <table class="sheet">
+      <tr class="cols"><th class="rn"></th><th>A</th><th>B</th><th>C</th><th>D</th></tr>
+      <tr><th class="rn">1</th><td class="hdr">מוצר</td><td class="hdr">מחיר</td><td class="hdr">הנחה</td><td class="num lock">10%</td></tr>
+      <tr><th class="rn">2</th><td>מחברת</td><td class="num">₪100</td><td class="num sel">₪10</td><td></td></tr>
+      <tr><th class="rn">3</th><td>תיק</td><td class="num">₪250</td><td class="num">₪25</td><td></td></tr>
+    </table>
+  </div>
+  <div class="foot">עומדים על ההפניה בתוך הנוסחה ולוחצים F4 · במחשב נייד לפעמים Fn + F4</div>
+</section>
+
+</body>
+</html>
